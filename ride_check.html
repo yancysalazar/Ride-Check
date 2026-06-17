@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1116">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ride Check">
+<title>Ride Check — Weather & Route</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpolygon points='50,4 96,50 50,96 4,50' fill='%23171B21' stroke='%23F4D35E' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='16' fill='none' stroke='%23E8EAED' stroke-width='6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0E1116;
+    --surface:#171B21;
+    --surface-2:#1F242C;
+    --border:#2A2F38;
+    --accent:#FF6B35;
+    --caution:#F4D35E;
+    --danger:#E63946;
+    --text:#E8EAED;
+    --text-muted:#8A92A0;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:0;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation:none !important; transition:none !important;}
+  }
+  .app{
+    width:100%;
+    max-width:480px;
+    min-height:100vh;
+    background:var(--bg);
+    display:flex;
+    flex-direction:column;
+    border-left:1px solid var(--border);
+    border-right:1px solid var(--border);
+  }
+  header{
+    padding:28px 20px 18px;
+    border-bottom:1px solid var(--border);
+    position:relative;
+    overflow:hidden;
+  }
+  header::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0; height:4px;
+    background:repeating-linear-gradient(90deg, var(--caution) 0 18px, transparent 18px 32px);
+    opacity:.5;
+  }
+  .eyebrow{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.18em;
+    color:var(--accent);
+    text-transform:uppercase;
+    margin:0 0 6px;
+  }
+  h1{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:34px;
+    letter-spacing:.02em;
+    margin:0 0 4px;
+    line-height:1;
+  }
+  .subtitle{
+    color:var(--text-muted);
+    font-size:13px;
+    margin:0;
+  }
+  section{
+    padding:18px 20px;
+    border-bottom:1px solid var(--border);
+  }
+  .field-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    color:var(--text-muted);
+    text-transform:uppercase;
+    margin-bottom:8px;
+    display:block;
+  }
+  .row{
+    display:flex;
+    gap:8px;
+  }
+  input[type=text]{
+    flex:1;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    color:var(--text);
+    border-radius:10px;
+    padding:11px 12px;
+    font-size:14px;
+    font-family:'Inter',sans-serif;
+    min-width:0;
+  }
+  input[type=text]:focus{
+    outline:2px solid var(--accent);
+    outline-offset:1px;
+  }
+  input[type=text]::placeholder{ color:#5B6270; }
+  button{
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    border:none;
+    border-radius:10px;
+    padding:11px 14px;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  button:focus-visible{ outline:2px solid var(--text); outline-offset:2px; }
+  .btn-primary{ background:var(--accent); color:#1A0D06; }
+  .btn-primary:hover{ background:#FF7E4D; }
+  .btn-ghost{ background:var(--surface-2); color:var(--text); border:1px solid var(--border); }
+  .btn-ghost:hover{ background:#262C35; }
+  .btn-block{ width:100%; }
+  .locate-row{ margin-bottom:10px; }
+  .or-divider{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    color:var(--text-muted);
+    font-size:11px;
+    margin:10px 0;
+    text-transform:uppercase;
+    letter-spacing:.1em;
+  }
+  .or-divider::before, .or-divider::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background:var(--border);
+  }
+  .results{
+    margin-top:8px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+  }
+  .result-item{
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:10px 12px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .result-item:hover{ border-color:var(--accent); }
+  .result-item b{ font-weight:600; }
+  .result-item span{ color:var(--text-muted); font-size:12px; }
+  .chip{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:var(--surface-2);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:6px 12px;
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:8px;
+  }
+  .chip b{ color:var(--text); font-weight:600; }
+  .status-msg{
+    font-size:12px;
+    color:var(--text-muted);
+    margin-top:8px;
+  }
+  .status-msg.error{ color:var(--danger); }
+
+  /* Weather section */
+  .weather-wrap{
+    display:flex;
+    align-items:stretch;
+    gap:0;
+  }
+  .weather-card{
+    flex:1;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px 14px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    text-align:center;
+    gap:6px;
+    min-width:0;
+  }
+  .route-divider{
+    width:34px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    flex-shrink:0;
+  }
+  .route-divider .line{
+    flex:1;
+    width:0;
+    border-left:2px dashed var(--border);
+    min-height:24px;
+  }
+  .route-divider .km{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    color:var(--text-muted);
+    writing-mode:vertical-rl;
+    text-orientation:mixed;
+    padding:6px 0;
+    white-space:nowrap;
+  }
+  .card-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10px;
+    letter-spacing:.14em;
+    color:var(--text-muted);
+    text-transform:uppercase;
+  }
+  .card-place{
+    font-size:13px;
+    font-weight:600;
+    line-height:1.25;
+    min-height:1.4em;
+  }
+  .sign{
+    width:64px;
+    height:64px;
+    margin:2px 0;
+  }
+  .card-temp{
+    font-family:'JetBrains Mono',monospace;
+    font-size:26px;
+    font-weight:700;
+    line-height:1;
+  }
+  .card-desc{
+    font-size:12px;
+    color:var(--text-muted);
+    min-height:1.4em;
+  }
+  .rain-line{
+    font-family:'JetBrains Mono',monospace;
+    font-size:12px;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:6px;
+    margin-top:2px;
+  }
+  .rain-low{ color:#7FD99A; background:rgba(127,217,154,.1); }
+  .rain-mid{ color:var(--caution); background:rgba(244,211,94,.1); }
+  .rain-high{ color:var(--danger); background:rgba(230,57,70,.12); }
+  .wind-line{ font-size:11px; color:var(--text-muted); }
+
+  .banner{
+    margin-top:14px;
+    border-radius:10px;
+    padding:12px 14px;
+    font-size:13px;
+    display:none;
+    gap:10px;
+    align-items:flex-start;
+  }
+  .banner.show{ display:flex; }
+  .banner-icon{ flex-shrink:0; margin-top:1px; }
+  .banner.warn{ background:rgba(230,57,70,.12); border:1px solid rgba(230,57,70,.4); color:#FFB4BB; }
+
+  .map-frame{
+    width:100%;
+    height:260px;
+    border:0;
+    border-radius:var(--radius);
+    display:block;
+    background:var(--surface-2);
+  }
+  .nav-link{
+    margin-top:10px;
+    display:flex;
+    gap:8px;
+  }
+
+  footer{
+    padding:18px 20px 28px;
+    font-size:11px;
+    color:var(--text-muted);
+    line-height:1.6;
+  }
+  footer b{ color:var(--text); }
+
+  .skeleton{
+    color: var(--text-muted);
+    font-size: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <p class="eyebrow">Ride Check</p>
+    <h1>Weather &amp; Route</h1>
+    <p class="subtitle">Know the sky before you twist the throttle.</p>
+  </header>
+
+  <section>
+    <label class="field-label" for="originInput">From</label>
+    <div class="locate-row row">
+      <button class="btn-primary btn-block" id="locateBtn" type="button">📍 Use my location</button>
+    </div>
+    <div class="or-divider">or type a place</div>
+    <div class="row">
+      <input type="text" id="originInput" placeholder="e.g. Lucena City">
+      <button class="btn-ghost" id="originSearchBtn" type="button">Find</button>
+    </div>
+    <div class="results" id="originResults"></div>
+    <div id="originChip"></div>
+    <div class="status-msg" id="originStatus"></div>
+  </section>
+
+  <section>
+    <label class="field-label" for="destInput">To</label>
+    <div class="row">
+      <input type="text" id="destInput" placeholder="Where are you riding to?">
+      <button class="btn-ghost" id="destSearchBtn" type="button">Find</button>
+    </div>
+    <div class="results" id="destResults"></div>
+    <div id="destChip"></div>
+    <div class="status-msg" id="destStatus"></div>
+  </section>
+
+  <section id="weatherSection" style="display:none;">
+    <label class="field-label">Sky check</label>
+    <div class="weather-wrap">
+      <div class="weather-card" id="originCard">
+        <span class="card-label">Here</span>
+        <span class="card-place" id="originPlace">—</span>
+        <div class="sign" id="originSign"></div>
+        <span class="card-temp" id="originTemp">—</span>
+        <span class="card-desc" id="originDesc">—</span>
+        <span class="rain-line" id="originRain">—</span>
+        <span class="wind-line" id="originWind"></span>
+      </div>
+      <div class="route-divider">
+        <div class="line"></div>
+        <span class="km" id="distanceLabel"></span>
+        <div class="line"></div>
+      </div>
+      <div class="weather-card" id="destCard">
+        <span class="card-label">There</span>
+        <span class="card-place" id="destPlace">—</span>
+        <div class="sign" id="destSign"></div>
+        <span class="card-temp" id="destTemp">—</span>
+        <span class="card-desc" id="destDesc">—</span>
+        <span class="rain-line" id="destRain">—</span>
+        <span class="wind-line" id="destWind"></span>
+      </div>
+    </div>
+    <div class="banner warn" id="rainBanner">
+      <span class="banner-icon">⚠️</span>
+      <span id="rainBannerText"></span>
+    </div>
+  </section>
+
+  <section id="mapSection" style="display:none;">
+    <label class="field-label">Route</label>
+    <iframe class="map-frame" id="mapFrame" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="nav-link">
+      <a class="btn-primary btn-block" id="navLink" target="_blank" rel="noopener" style="text-decoration:none; text-align:center; display:block;">Open turn-by-turn in Google Maps</a>
+    </div>
+  </section>
+
+  <footer>
+    <b>Tip:</b> on Android, tap your browser menu and choose "Add to Home screen." On iPhone, tap the Share icon and choose "Add to Home Screen" — Ride Check will open like a normal app, full screen.<br><br>
+    Weather data from Open-Meteo. Route preview and navigation from Google Maps. No accounts, no API keys, no tracking — everything runs in your browser.
+  </footer>
+
+</div>
+
+<script>
+(function(){
+  const state = { origin:null, destination:null };
+
+  // ---------- Weather code mapping ----------
+  function weatherInfo(code){
+    const map = {
+      0:  {cat:'clear',    label:'Clear sky'},
+      1:  {cat:'cloud',    label:'Mostly clear'},
+      2:  {cat:'cloud',    label:'Partly cloudy'},
+      3:  {cat:'cloud',    label:'Overcast'},
+      45: {cat:'fog',      label:'Fog'},
+      48: {cat:'fog',      label:'Freezing fog'},
+      51: {cat:'drizzle',  label:'Light drizzle'},
+      53: {cat:'drizzle',  label:'Drizzle'},
+      55: {cat:'drizzle',  label:'Heavy drizzle'},
+      56: {cat:'drizzle',  label:'Freezing drizzle'},
+      57: {cat:'drizzle',  label:'Freezing drizzle'},
+      61: {cat:'rain',     label:'Light rain'},
+      63: {cat:'rain',     label:'Rain'},
+      65: {cat:'heavy-rain', label:'Heavy rain'},
+      66: {cat:'heavy-rain', label:'Freezing rain'},
+      67: {cat:'heavy-rain', label:'Freezing rain'},
+      71: {cat:'snow',     label:'Light snow'},
+      73: {cat:'snow',     label:'Snow'},
+      75: {cat:'snow',     label:'Heavy snow'},
+      77: {cat:'snow',     label:'Snow grains'},
+      80: {cat:'rain',     label:'Rain showers'},
+      81: {cat:'rain',     label:'Rain showers'},
+      82: {cat:'heavy-rain', label:'Violent showers'},
+      85: {cat:'snow',     label:'Snow showers'},
+      86: {cat:'snow',     label:'Snow showers'},
+      95: {cat:'storm',    label:'Thunderstorm'},
+      96: {cat:'storm',    label:'Thunderstorm w/ hail'},
+      99: {cat:'storm',    label:'Thunderstorm w/ hail'}
+    };
+    return map[code] || {cat:'cloud', label:'Unknown'};
+  }
+
+  function signColor(cat){
+    if(cat==='storm' || cat==='heavy-rain') return 'var(--danger)';
+    if(cat==='rain' || cat==='drizzle' || cat==='snow') return 'var(--caution)';
+    return 'var(--border)';
+  }
+
+  function glyph(cat){
+    const stroke = '#E8EAED';
+    switch(cat){
+      case 'clear':
+        return `<circle cx="50" cy="50" r="16" fill="none" stroke="${stroke}" stroke-width="6"/>
+          <g stroke="${stroke}" stroke-width="6" stroke-linecap="round">
+          <line x1="50" y1="22" x2="50" y2="14"/><line x1="50" y1="86" x2="50" y2="78"/>
+          <line x1="22" y1="50" x2="14" y2="50"/><line x1="86" y1="50" x2="78" y2="50"/>
+          <line x1="30" y1="30" x2="24" y2="24"/><line x1="76" y1="76" x2="70" y2="70"/>
+          <line x1="30" y1="70" x2="24" y2="76"/><line x1="76" y1="24" x2="70" y2="30"/>
+          </g>`;
+      case 'cloud':
+        return `<path d="M28 60 a13 13 0 010-26 a17 17 0 0132 -5 a14 14 0 0114 17 a12 12 0 01-2 24 H30 a12 12 0 01-2-10z"
+          fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>`;
+      case 'fog':
+        return `<g stroke="${stroke}" stroke-width="5" stroke-linecap="round">
+          <line x1="20" y1="38" x2="80" y2="38"/>
+          <line x1="14" y1="50" x2="86" y2="50"/>
+          <line x1="20" y1="62" x2="80" y2="62"/></g>`;
+      case 'drizzle':
+        return `<path d="M28 52 a13 13 0 010-26 a17 17 0 0132 -5 a14 14 0 0114 17 a12 12 0 01-2 22 H30 a12 12 0 01-2-8z"
+          fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <g stroke="${stroke}" stroke-width="5" stroke-linecap="round">
+          <line x1="38" y1="68" x2="34" y2="80"/><line x1="58" y1="68" x2="54" y2="80"/></g>`;
+      case 'rain':
+        return `<path d="M26 48 a13 13 0 010-26 a17 17 0 0132 -5 a14 14 0 0114 17 a12 12 0 01-2 20 H28 a12 12 0 01-2-6z"
+          fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <g stroke="${stroke}" stroke-width="5" stroke-linecap="round">
+          <line x1="34" y1="62" x2="29" y2="78"/><line x1="50" y1="62" x2="45" y2="78"/><line x1="66" y1="62" x2="61" y2="78"/></g>`;
+      case 'heavy-rain':
+        return `<path d="M24 44 a13 13 0 010-26 a17 17 0 0132 -5 a14 14 0 0114 17 a12 12 0 01-2 18 H26 a12 12 0 01-2-4z"
+          fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <g stroke="${stroke}" stroke-width="6" stroke-linecap="round">
+          <line x1="30" y1="58" x2="24" y2="80"/><line x1="46" y1="58" x2="40" y2="80"/>
+          <line x1="62" y1="58" x2="56" y2="80"/><line x1="76" y1="58" x2="70" y2="80"/></g>`;
+      case 'snow':
+        return `<g stroke="${stroke}" stroke-width="5" stroke-linecap="round">
+          <line x1="50" y1="20" x2="50" y2="80"/><line x1="22" y1="35" x2="78" y2="65"/><line x1="78" y1="35" x2="22" y2="65"/>
+          </g>`;
+      case 'storm':
+        return `<path d="M26 42 a13 13 0 010-24 a17 17 0 0132 -5 a14 14 0 0114 16 a12 12 0 01-2 18 H28 a12 12 0 01-2-5z"
+          fill="none" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>
+          <polygon points="55,56 40,76 50,76 44,90 64,68 53,68" fill="${stroke}"/>`;
+      default:
+        return `<circle cx="50" cy="50" r="6" fill="${stroke}"/>`;
+    }
+  }
+
+  function renderSign(el, code){
+    const info = weatherInfo(code);
+    const border = signColor(info.cat);
+    el.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%">
+      <polygon points="50,4 96,50 50,96 4,50" fill="var(--surface-2)" stroke="${border}" stroke-width="7"/>
+      ${glyph(info.cat)}
+    </svg>`;
+    return info;
+  }
+
+  function rainClass(pct){
+    if(pct >= 50) return 'rain-high';
+    if(pct >= 20) return 'rain-mid';
+    return 'rain-low';
+  }
+
+  // ---------- Geo helpers ----------
+  function distanceKm(lat1, lon1, lat2, lon2){
+    const R = 6371;
+    const dLat = (lat2-lat1) * Math.PI/180;
+    const dLon = (lon2-lon1) * Math.PI/180;
+    const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+  }
+
+  // ---------- DOM refs ----------
+  const originStatus = document.getElementById('originStatus');
+  const destStatus = document.getElementById('destStatus');
+  const originResults = document.getElementById('originResults');
+  const destResults = document.getElementById('destResults');
+  const originChip = document.getElementById('originChip');
+  const destChip = document.getElementById('destChip');
+
+  function setChip(el, label){
+    el.innerHTML = `<span class="chip">📌 <b>${label}</b></span>`;
+  }
+
+  // ---------- Locate me ----------
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    if(!navigator.geolocation){
+      originStatus.textContent = 'Geolocation isn\'t available on this browser. Type your location instead.';
+      originStatus.classList.add('error');
+      return;
+    }
+    originStatus.classList.remove('error');
+    originStatus.textContent = 'Finding you…';
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      let label = `${latitude.toFixed(3)}, ${longitude.toFixed(3)}`;
+      try{
+        const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`);
+        const d = await r.json();
+        label = [d.city || d.locality, d.principalSubdivision].filter(Boolean).join(', ') || label;
+      }catch(e){ /* keep coords as label */ }
+      state.origin = { lat: latitude, lon: longitude, label };
+      setChip(originChip, label);
+      originStatus.textContent = '';
+      maybeRender();
+    }, (err) => {
+      originStatus.classList.add('error');
+      originStatus.textContent = 'Couldn\'t get your location (permission denied or unavailable). Type it in below instead.';
+    }, { enableHighAccuracy:true, timeout:10000 });
+  });
+
+  // ---------- Search (origin + destination) ----------
+  async function geocodeSearch(query){
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=5&language=en&format=json`);
+    const d = await r.json();
+    return d.results || [];
+  }
+
+  function showResults(container, results, onPick){
+    if(results.length === 0){
+      container.innerHTML = `<div class="status-msg">No matches found. Try a nearby bigger town or city name.</div>`;
+      return;
+    }
+    container.innerHTML = '';
+    results.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'result-item';
+      const region = [item.admin1, item.country].filter(Boolean).join(', ');
+      div.innerHTML = `<b>${item.name}</b><br><span>${region}</span>`;
+      div.addEventListener('click', () => onPick(item));
+      container.appendChild(div);
+    });
+  }
+
+  document.getElementById('originSearchBtn').addEventListener('click', async () => {
+    const q = document.getElementById('originInput').value.trim();
+    if(!q) return;
+    originStatus.textContent = 'Searching…';
+    originStatus.classList.remove('error');
+    try{
+      const results = await geocodeSearch(q);
+      showResults(originResults, results, (item) => {
+        const label = [item.name, item.admin1].filter(Boolean).join(', ');
+        state.origin = { lat:item.latitude, lon:item.longitude, label };
+        setChip(originChip, label);
+        originResults.innerHTML = '';
+        originStatus.textContent = '';
+        maybeRender();
+      });
+      originStatus.textContent = '';
+    }catch(e){
+      originStatus.textContent = 'Search failed. Check your connection and try again.';
+      originStatus.classList.add('error');
+    }
+  });
+
+  document.getElementById('destSearchBtn').addEventListener('click', async () => {
+    const q = document.getElementById('destInput').value.trim();
+    if(!q) return;
+    destStatus.textContent = 'Searching…';
+    destStatus.classList.remove('error');
+    try{
+      const results = await geocodeSearch(q);
+      showResults(destResults, results, (item) => {
+        const label = [item.name, item.admin1].filter(Boolean).join(', ');
+        state.destination = { lat:item.latitude, lon:item.longitude, label };
+        setChip(destChip, label);
+        destResults.innerHTML = '';
+        destStatus.textContent = '';
+        maybeRender();
+      });
+      destStatus.textContent = '';
+    }catch(e){
+      destStatus.textContent = 'Search failed. Check your connection and try again.';
+      destStatus.classList.add('error');
+    }
+  });
+
+  // allow Enter key to trigger search
+  document.getElementById('originInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter') document.getElementById('originSearchBtn').click();
+  });
+  document.getElementById('destInput').addEventListener('keydown', e => {
+    if(e.key === 'Enter') document.getElementById('destSearchBtn').click();
+  });
+
+  // ---------- Weather fetch + render ----------
+  async function fetchWeather(lat, lon){
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&forecast_days=1&timezone=auto`;
+    const r = await fetch(url);
+    if(!r.ok) throw new Error('weather fetch failed');
+    return r.json();
+  }
+
+  function maxRainNextHours(hourly, hours){
+    if(!hourly || !hourly.time) return 0;
+    const now = new Date();
+    let max = 0;
+    for(let i=0;i<hourly.time.length;i++){
+      const t = new Date(hourly.time[i]);
+      if(t >= now && (t - now) <= hours*3600*1000){
+        max = Math.max(max, hourly.precipitation_probability[i] || 0);
+      }
+    }
+    return max;
+  }
+
+  async function renderWeatherCard(prefix, point){
+    document.getElementById(prefix+'Place').textContent = point.label;
+    document.getElementById(prefix+'Desc').textContent = 'Loading…';
+    document.getElementById(prefix+'Temp').textContent = '…';
+    document.getElementById(prefix+'Rain').textContent = '';
+    try{
+      const data = await fetchWeather(point.lat, point.lon);
+      const code = data.current.weather_code;
+      const info = renderSign(document.getElementById(prefix+'Sign'), code);
+      document.getElementById(prefix+'Desc').textContent = info.label;
+      document.getElementById(prefix+'Temp').textContent = Math.round(data.current.temperature_2m) + '°C';
+      document.getElementById(prefix+'Wind').textContent = 'Wind ' + Math.round(data.current.wind_speed_10m) + ' km/h';
+      const rainPct = maxRainNextHours(data.hourly, 6);
+      const rainEl = document.getElementById(prefix+'Rain');
+      rainEl.textContent = `Rain chance ${rainPct}% (6h)`;
+      rainEl.className = 'rain-line ' + rainClass(rainPct);
+      return rainPct;
+    }catch(e){
+      document.getElementById(prefix+'Desc').textContent = 'Weather unavailable';
+      document.getElementById(prefix+'Temp').textContent = '—';
+      return 0;
+    }
+  }
+
+  function renderBanner(originPct, destPct, originLabel, destLabel){
+    const banner = document.getElementById('rainBanner');
+    const text = document.getElementById('rainBannerText');
+    const spots = [];
+    if(originPct >= 50) spots.push(`${originLabel} (${originPct}%)`);
+    if(destPct >= 50) spots.push(`${destLabel} (${destPct}%)`);
+    if(spots.length){
+      text.textContent = `Rain is likely at ${spots.join(' and ')} in the next few hours. Pack your rain gear or consider timing your ride around it.`;
+      banner.classList.add('show');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  function renderMap(origin, destination){
+    const mapFrame = document.getElementById('mapFrame');
+    const navLink = document.getElementById('navLink');
+    mapFrame.src = `https://maps.google.com/maps?saddr=${origin.lat},${origin.lon}&daddr=${destination.lat},${destination.lon}&output=embed`;
+    navLink.href = `https://www.google.com/maps/dir/?api=1&origin=${origin.lat},${origin.lon}&destination=${destination.lat},${destination.lon}&travelmode=driving`;
+    document.getElementById('mapSection').style.display = 'block';
+  }
+
+  async function maybeRender(){
+    if(!state.origin || !state.destination) return;
+    document.getElementById('weatherSection').style.display = 'block';
+    const km = distanceKm(state.origin.lat, state.origin.lon, state.destination.lat, state.destination.lon);
+    document.getElementById('distanceLabel').textContent = `~${Math.round(km)} km`;
+    renderMap(state.origin, state.destination);
+    const [originPct, destPct] = await Promise.all([
+      renderWeatherCard('origin', state.origin),
+      renderWeatherCard('dest', state.destination)
+    ]);
+    renderBanner(originPct, destPct, state.origin.label, state.destination.label);
+  }
+})();
+</script>
+</body>
+</html>
